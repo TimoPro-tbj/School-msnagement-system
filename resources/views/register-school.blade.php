@@ -8,11 +8,11 @@
         @csrf
         <div class="form-group">
             <label>School Name</label>
-            <input type="text" name="schoolname" required>
+            <input type="text" name="school_name" required>
         </div>
         <div class="form-group">
             <label>School Code</label>
-            <input type="password" name="schoolcode" required>
+            <input type="password" name="school_code" required>
         </div>
         <div class="form-group">
             <label>Upload Badge</label>

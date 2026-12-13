@@ -1,315 +1,540 @@
-<style>
-:root {
-  --bg: #f9fafb;
-  --text: #111827;
-  --accent: #2563eb;
-  --sidebar-bg: #0f1724;
-}
+<x-layout>
+    @php
+        $currentSchool = $school ?? auth()->user()->school;
+        $badgePath = $currentSchool?->badge_path;
+        $hasBadge = $badgePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($badgePath);
+    @endphp
 
-/* Overlay */
-.settings-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.6);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-  backdrop-filter: blur(6px);
-}
-.settings-overlay.active { display: flex; }
+    <style>
+        .settings-page {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
 
-/* Modal */
-.settings-box {
-  width: 850px;
-  max-width: 95%;
-  border-radius: 14px;
-  overflow: hidden;
-  display: grid;
-  position: relative;
-  grid-template-columns: 220px 1fr;
-  background: #fff;
-  box-shadow: 0 30px 80px rgba(0,0,0,0.4);
-  color: var(--text);
-  animation: popIn 0.3s ease;
-}
-@keyframes popIn {
-  from { opacity: 0; transform: translateY(20px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
+        .settings-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
 
-/* Sidebar */
-.settings-sidebar {
-  background: var(--sidebar-bg);
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.settings-sidebar button {
-  background: transparent;
-  border: none;
-  color: #cbd5e1;
-  text-align: left;
-  padding: 10px;
-  border-radius: 8px;
-  cursor: pointer;
-  font-weight:600;
-  transition: all .2s ease;
-}
-.settings-sidebar button.active {
-  background: var(--accent);
-  color: #fff;
-}
-.settings-sidebar button:hover { color:#fff; transform: translateX(6px); }
+        .settings-heading {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
 
-/* Sections */
-.settings-section { display: none; padding: 1.5rem; }
-.settings-section.active { display: block; }
-.settings-section h2 {
-  font-size: 1.2rem;
-  font-weight: 700;
-  margin-bottom: 1rem;
-  color: var(--accent);
-  border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 0.5rem;
-}
+        .settings-sub {
+            margin: 0.2rem 0 0 0;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
 
-/* Cards */
-.settings-card {
-  background: #fff;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.08);
-  border: 1px solid #e5e7eb;
-  margin-bottom: 1rem;
-}
+        .settings-tab-row {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
 
-/* General profile */
-.profile-row { display:flex; gap:16px; align-items:center; }
-.profile-avatar {
-  width:60px; height:60px; border-radius:50%;
-  background: var(--accent); color:#fff;
-  display:flex; align-items:center; justify-content:center;
-  font-size:1.5rem; font-weight:700;
-}
-.close-btn {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  font-size: 22px;
-  font-weight: bold;
-  color: #6b7280; /* neutral gray */
-  background: #f3f4f6;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-  cursor: pointer;
-}
+        .settings-tab-btn {
+            padding: 0.5rem 0.9rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
 
-.close-btn:hover {
-  background: var(--accent); /* highlight with accent color */
-  color: #fff;
-  transform: rotate(90deg) scale(1.1);
-}
+        .settings-tab-btn:hover {
+            color: var(--text-primary);
+            background: var(--surface-hover);
+        }
 
-.profile-meta h3 { margin:0; font-size:1rem; }
-.profile-meta p { margin:0; color:#6b7280; }
+        .settings-tab-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
 
-/* Stats */
-.stats-grid { display:flex; gap:20px; margin-top:1rem; }
-.stat { flex:1; text-align:center; }
-.stat-title { font-size:0.85rem; color:#6b7280; }
-.stat-value { font-size:1.4rem; font-weight:700; color:var(--accent); }
+        .settings-save-btn {
+            background: #16a34a;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 0.65rem 1.25rem;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
 
-/* Theme cards */
-.theme-grid { display:flex; gap:16px; flex-wrap:wrap; margin-top:1rem; }
-.theme-card {
-  flex:1 1 150px;
-  padding:14px;
-  border-radius:12px;
-  cursor:pointer;
-  border:1px solid #e5e7eb;
-  background:#fff;
-  box-shadow:0 6px 16px rgba(0,0,0,0.08);
-  transition: transform .2s ease, box-shadow .2s ease;
-}
-.theme-card:hover { transform: translateY(-6px); box-shadow:0 12px 24px rgba(0,0,0,0.12); }
-.theme-card.active { outline:3px solid var(--accent); }
-.theme-preview { height:60px; border-radius:8px; margin-bottom:8px; }
-.theme-light .theme-preview { background:#f9fafb; }
-.theme-dark .theme-preview { background:#0b1220; }
-.theme-blue .theme-preview { background:#eaf2ff; }
+        .settings-save-btn:hover {
+            background: #15803d;
+            transform: translateY(-1px);
+        }
 
-/* Toggles */
-.toggle-row {
-  display:flex; justify-content:space-between; align-items:center;
-  margin-top:1rem; padding:10px; border-radius:10px; background:#f3f4f6;
-}
-.toggle-label { font-weight:600; }
-.switch {
-  width:44px;height:24px;border-radius:999px;background:#d1d5db;position:relative;cursor:pointer;
-}
-.knob {
-  width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;
-  transition:left .2s ease;
-}
-.switch.on { background:var(--accent); }
-.switch.on .knob { left:22px; }
+        .settings-panel {
+            display: none;
+        }
 
-/* Accounts form */
-.settings-form label { display:block; font-size:0.85rem; color:#6b7280; margin-top:10px; }
-.settings-form input {
-  width:100%; padding:8px; border-radius:8px; border:1px solid #e5e7eb; margin-top:6px;
-}
-.settings-actions { display:flex; gap:10px; margin-top:14px; justify-content:flex-end; }
-.btn { padding:8px 12px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
-.btn.ghost { background:#f3f4f6; color:#111827; }
-.btn.primary { background:var(--accent); color:#fff; }
-</style>
+        .settings-panel.active {
+            display: block;
+        }
 
-<div id="settings-popup" class="settings-overlay">
-  <div class="settings-box">
-    <a href="" class="close-btn">&times;</a>
-    <div class="settings-sidebar">
-      <button class="active" onclick="showSettingsSection('general')">🏠 General</button>
-      <button onclick="showSettingsSection('personalization')">🎨 Personalization</button>
-      <button onclick="showSettingsSection('accounts')">👤 Accounts</button>
+        .settings-two-col {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .settings-two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.35rem 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            margin-bottom: 1.25rem;
+        }
+
+        .panel-card-title {
+            margin: 0 0 0.25rem 0;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .panel-card-desc {
+            margin: 0 0 1.1rem 0;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+
+        @media (max-width: 640px) {
+            .form-row-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field-group {
+            margin-bottom: 0.9rem;
+        }
+
+        .field-group label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.35rem;
+        }
+
+        .field-group input[type="text"],
+        .field-group input[type="email"],
+        .field-group select,
+        .field-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.62rem 0.8rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .field-group input:focus,
+        .field-group select:focus,
+        .field-group textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .field-group input[type="file"] {
+            width: 100%;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .field-hint {
+            display: block;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .badge-upload-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.9rem;
+            border-radius: 10px;
+            background: var(--surface-muted);
+            border: 1px dashed var(--border-color);
+            margin-bottom: 0.9rem;
+        }
+
+        .badge-preview-img {
+            width: 64px;
+            height: 64px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid var(--border-color);
+            background: var(--surface-card);
+            flex-shrink: 0;
+        }
+
+        .color-picker-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .color-swatch-input {
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.45rem 0.65rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+        }
+
+        .color-swatch-input input[type="color"] {
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .color-swatch-input span {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .preset-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .preset-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.4rem 0.7rem;
+            border-radius: 7px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+            color: var(--text-primary);
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.2s ease;
+        }
+
+        .preset-chip:hover {
+            transform: translateY(-1px);
+            border-color: var(--accent);
+        }
+
+        .preset-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .live-theme-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--surface-muted);
+        }
+
+        .preview-text {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .preview-sample-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 0.45rem 0.85rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .alert-banner {
+            padding: 0.8rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .alert-ok {
+            background: rgba(22, 163, 74, 0.14);
+            border: 1px solid rgba(22, 163, 74, 0.35);
+            color: #16a34a;
+        }
+
+        .alert-err {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #ef4444;
+        }
+    </style>
+
+    <div class="settings-page">
+        @if(session('success'))
+            <div class="alert-banner alert-ok">{{ session('success') }}</div>
+        @endif
+
+        @if($errors->any())
+            <div class="alert-banner alert-err">{{ $errors->first() }}</div>
+        @endif
+
+        <form id="schoolSettingsForm" action="{{ route('school.settings.update') }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
+
+            <div class="settings-top-bar">
+                <div>
+                    <h1 class="settings-heading">Settings</h1>
+                    <p class="settings-sub">Configure {{ $currentSchool?->school_name ?? 'your school' }}, official anthem & badge, and workspace appearance</p>
+                </div>
+
+                <div class="settings-tab-row">
+                    <button type="button" class="settings-tab-btn active" onclick="switchSettingsTab('school-tab', this)">School & Branding</button>
+                    <button type="button" class="settings-tab-btn" onclick="switchSettingsTab('account-tab', this)">Account & Access</button>
+                </div>
+
+                <button type="submit" class="settings-save-btn">Save Settings</button>
+            </div>
+
+            <div id="school-tab" class="settings-panel active">
+                <div class="settings-two-col">
+                    <div>
+                        <div class="panel-card">
+                            <h2 class="panel-card-title">School Information</h2>
+                            <p class="panel-card-desc">Required institutional profile and official anthem details</p>
+
+                            <div class="form-row-2">
+                                <div class="field-group">
+                                    <label for="school_name">School Name *</label>
+                                    <input id="school_name" type="text" name="school_name" value="{{ old('school_name', $currentSchool?->school_name) }}" required>
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="school_code">School Code *</label>
+                                    <input id="school_code" type="text" name="school_code" value="{{ old('school_code', $currentSchool?->school_code) }}" required>
+                                </div>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="motto">Motto / Tagline *</label>
+                                <input id="motto" type="text" name="motto" value="{{ old('motto', $currentSchool?->motto) }}" placeholder="Learn. Grow. Succeed." required>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="vision">School Vision *</label>
+                                <textarea id="vision" name="vision" rows="2" placeholder="Enter school vision..." required>{{ old('vision', $currentSchool?->vision) }}</textarea>
+                                <input type="file" name="vision_file" accept=".txt,.pdf">
+                                <span class="field-hint">Optional .txt or .pdf reference file</span>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="anthem">School Anthem *</label>
+                                <textarea id="anthem" name="anthem" rows="4" placeholder="Enter full school anthem lyrics..." required>{{ old('anthem', $currentSchool?->anthem) }}</textarea>
+                                <input type="file" name="anthem_file" accept=".txt,.pdf">
+                                <span class="field-hint">Required anthem text (or upload a .txt / .pdf file)</span>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="field-group">
+                                    <label for="phone">Phone</label>
+                                    <input id="phone" type="text" name="phone" value="{{ old('phone', $currentSchool?->phone) }}" placeholder="+256 700 000 000">
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="email">School Email</label>
+                                    <input id="email" type="email" name="email" value="{{ old('email', $currentSchool?->email) }}" placeholder="info@school.edu">
+                                </div>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="field-group">
+                                    <label for="address">Address</label>
+                                    <input id="address" type="text" name="address" value="{{ old('address', $currentSchool?->address) }}" placeholder="Campus location">
+                                </div>
+
+                                <div class="field-group">
+                                    <label for="academic_year">Academic Year</label>
+                                    <input id="academic_year" type="text" name="academic_year" value="{{ old('academic_year', $currentSchool?->academic_year ?? '2026') }}" placeholder="2026">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="panel-card">
+                            <h2 class="panel-card-title">School Badge & Crest</h2>
+                            <p class="panel-card-desc">Shown on the sidebar, dashboard, and official receipts</p>
+
+                            <div class="badge-upload-box">
+                                <img id="badgePreview" src="{{ $hasBadge ? asset('storage/' . $badgePath) : asset('images/default-badge.png') }}" alt="School Badge" class="badge-preview-img">
+                                <div style="flex:1; min-width:0;">
+                                    <label for="badgeInput" style="display:block; font-size:0.75rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.3rem;">Change Badge Image</label>
+                                    <input id="badgeInput" type="file" name="badge" accept="image/*">
+                                    <span class="field-hint">PNG, JPG, or WEBP</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel-card">
+                            <h2 class="panel-card-title">Theme & Colors</h2>
+                            <p class="panel-card-desc">Customize accent and sidebar colors across your workspace</p>
+
+                            <div class="color-picker-row">
+                                <div>
+                                    <label style="display:block; font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:0.35rem;">Sidebar Color</label>
+                                    <div class="color-swatch-input">
+                                        <input id="sidebarColorPicker" type="color" name="sidebar_color" value="{{ old('sidebar_color', $currentSchool?->sidebar_color ?? '#11162c') }}">
+                                        <span id="sidebarColorHex">{{ old('sidebar_color', $currentSchool?->sidebar_color ?? '#11162c') }}</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label style="display:block; font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:0.35rem;">Accent Color</label>
+                                    <div class="color-swatch-input">
+                                        <input id="accentColorPicker" type="color" name="accent_color" value="{{ old('accent_color', $currentSchool?->accent_color ?? '#5b5ce6') }}">
+                                        <span id="accentColorHex">{{ old('accent_color', $currentSchool?->accent_color ?? '#5b5ce6') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="preset-grid">
+                                <button type="button" class="preset-chip" onclick="applyColorPreset('#11162c', '#5b5ce6')"><span class="preset-dot" style="background:#11162c"></span>Indigo Night</button>
+                                <button type="button" class="preset-chip" onclick="applyColorPreset('#0f2942', '#2563eb')"><span class="preset-dot" style="background:#2563eb"></span>Royal Blue</button>
+                                <button type="button" class="preset-chip" onclick="applyColorPreset('#0f2e24', '#16a34a')"><span class="preset-dot" style="background:#16a34a"></span>Forest</button>
+                                <button type="button" class="preset-chip" onclick="applyColorPreset('#38121d', '#e11d48')"><span class="preset-dot" style="background:#e11d48"></span>Crimson</button>
+                                <button type="button" class="preset-chip" onclick="applyColorPreset('#26143b', '#7c3aed')"><span class="preset-dot" style="background:#7c3aed"></span>Plum</button>
+                            </div>
+
+                            <div class="live-theme-preview">
+                                <span class="preview-text">Active links &amp; buttons preview</span>
+                                <button type="button" class="preview-sample-btn">Accent Button</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="account-tab" class="settings-panel">
+                <div class="panel-card" style="max-width: 640px;">
+                    <h2 class="panel-card-title">Logged-In Account Details</h2>
+                    <p class="panel-card-desc">Update your profile name and sign-in email</p>
+
+                    <div class="field-group">
+                        <label for="user_name">Full Name</label>
+                        <input id="user_name" type="text" name="user_name" value="{{ old('user_name', auth()->user()->name) }}">
+                    </div>
+
+                    <div class="field-group">
+                        <label for="user_email">Email Address</label>
+                        <input id="user_email" type="email" name="user_email" value="{{ old('user_email', auth()->user()->email) }}">
+                    </div>
+                </div>
+            </div>
+        </form>
     </div>
-    <div>
-      <!-- General -->
-      <div id="general" class="settings-section active">
-     <a href="" class="close-btn">&times;</a>
-        <h2>⚙️ Settings – General</h2>
-        <div class="settings-card">
-          <div class="profile-row">
-            <div class="profile-avatar">{{ substr(auth()->user()->name,0,1) }}</div>
-            <div class="profile-meta">
-              <h3>{{ auth()->user()->name }}</h3>
-              <p>{{ auth()->user()->email }}</p>
-              <span style="background:var(--accent);color:#fff;padding:4px 8px;border-radius:6px;font-size:0.8rem;">
-                {{ auth()->user()->role }}
-              </span>
-            </div>
-          </div>
-          <div class="stats-grid">
-            <div class="stat">
-              <div class="stat-title">Teachers</div>
-              <div class="stat-value">{{ $teachersCount }}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-title">Students</div>
-              <div class="stat-value">{{ $studentsCount }}</div>
-            </div>
-            <div class="stat">
-              <div class="stat-title">Courses</div>
-              <div class="stat-value">{{ $coursesCount }}</div>
-            </div>
-          </div>
-        </div>
-      </div>
 
- <!-- Personalization -->
-      <div id="personalization" class="settings-section">
-        <h2>⚙️ Settings – Personalization</h2>
-        <div class="settings-card">
-          <p>Choose a theme:</p>
-          <div class="theme-grid">
-            <div class="theme-card theme-light" onclick="applyTheme('light')">
-              <div class="theme-preview"></div>
-              <div>🌞 Light</div>
-            </div>
-            <div class="theme-card theme-dark" onclick="applyTheme('dark')">
-              <div class="theme-preview"></div>
-              <div>🌙 Dark</div>
-            </div>
-            <div class="theme-card theme-blue" onclick="applyTheme('blue')">
-              <div class="theme-preview"></div>
-              <div>💎 Blue</div>
-            </div>
-          </div>
+    <script>
+        function switchSettingsTab(tabId, btnEl) {
+            document.querySelectorAll('.settings-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(tabId)?.classList.add('active');
+            document.querySelectorAll('.settings-tab-btn').forEach(b => b.classList.remove('active'));
+            btnEl?.classList.add('active');
+        }
 
-          <div class="toggle-row">
-            <div class="toggle-label">Auto start on login</div>
-            <div class="switch" id="autoStart" onclick="toggleSwitch(this)">
-              <div class="knob"></div>
-            </div>
-          </div>
-          <div class="toggle-row">
-            <div class="toggle-label">Keep app running on close</div>
-            <div class="switch" id="keepRunning" onclick="toggleSwitch(this)">
-              <div class="knob"></div>
-            </div>
-</div>
+        function applyColorPreset(sidebarHex, accentHex) {
+            const sidePicker = document.getElementById('sidebarColorPicker');
+            const accPicker = document.getElementById('accentColorPicker');
+            if (sidePicker) sidePicker.value = sidebarHex;
+            if (accPicker) accPicker.value = accentHex;
+            syncColors();
+        }
 
-<!-- Accounts -->
-<div id="accounts" class="settings-section">
-  <h2>⚙️ Settings – Accounts</h2>
-  <div class="settings-card settings-form">
-    <form method="POST" action="settings\update">
-      @csrf
-      <label>Name</label>
-      <input type="text" name="name" value="{{ auth()->user()->name }}">
+        function syncColors() {
+            const sidePicker = document.getElementById('sidebarColorPicker');
+            const accPicker = document.getElementById('accentColorPicker');
+            const sideHex = document.getElementById('sidebarColorHex');
+            const accHex = document.getElementById('accentColorHex');
 
-      <label>Email</label>
-      <input type="email" name="email" value="{{ auth()->user()->email }}">
+            if (sidePicker) {
+                document.documentElement.style.setProperty('--sidebar-bg', sidePicker.value);
+                if (sideHex) sideHex.textContent = sidePicker.value;
+            }
+            if (accPicker) {
+                document.documentElement.style.setProperty('--accent', accPicker.value);
+                if (accHex) accHex.textContent = accPicker.value;
+            }
+        }
 
-      <div class="settings-actions">
-        <button type="button" class="btn ghost" onclick="closeSettings()">Cancel</button>
-        <button type="submit" class="btn primary">Save Changes</button>
-      </div>
-    </form>
-  </div>
-</div>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('sidebarColorPicker')?.addEventListener('input', syncColors);
+            document.getElementById('accentColorPicker')?.addEventListener('input', syncColors);
 
-    </div>
-  </div>
-</div>
-
-<script>
-function showSettingsSection(id) {
-  document.querySelectorAll('.settings-section').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  document.querySelectorAll('.settings-sidebar button').forEach(b => b.classList.remove('active'));
-  document.querySelector(`.settings-sidebar button[onclick="showSettingsSection('${id}')"]`).classList.add('active');
-}
-function openSettings() {
-  document.getElementById("settings-popup").classList.add("active");
-}
-function applyTheme(theme) {
-  document.body.classList.remove('theme-light','theme-dark','theme-blue');
-  document.body.classList.add('theme-'+theme);
-
-  // highlight selected card
-  document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
-  document.querySelector('.theme-'+theme).classList.add('active');
-
-  // save choice
-  localStorage.setItem('selectedTheme', theme);
-}
-
-function closeSettings() {
-  document.getElementById("settings-popup").classList.remove("active");
-
-  document.body.classList.remove('theme-light','theme-dark','theme-blue');
-  localStorage.removeItem('selectedTheme');
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  const savedTheme = localStorage.getItem('selectedTheme');
-  if (savedTheme) {
-    document.body.classList.add('theme-'+savedTheme);
-    document.querySelector('.theme-'+savedTheme)?.classList.add('active');
-  }
-});
-
-function toggleSwitch(el) {
-  el.classList.toggle('on');
-}
-</script>
+            document.getElementById('badgeInput')?.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                const preview = document.getElementById('badgePreview');
+                if (file && preview) {
+                    preview.src = URL.createObjectURL(file);
+                }
+            });
+        });
+    </script>
+</x-layout>

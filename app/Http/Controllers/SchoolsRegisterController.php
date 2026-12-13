@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Schools;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SchoolsRegisterController extends Controller
 {
@@ -15,90 +14,78 @@ class SchoolsRegisterController extends Controller
         return view('register');
     }
 
-public function store(Request $request)
-{
-    $request->validate([
-        'name' => 'required|string|max:255',
-        'email' => 'required|email|unique:users',
-        'password' => 'required|string|min:8',
-    ]);
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users',
+            'password' => 'required|string|min:8',
+        ]);
 
-    $user = User::create([
-        'name' => $request->name,
-        'email' => $request->email,
-        'password' => bcrypt($request->password),
-        'role' => 'admin',
-        'school_id' => null,
-    ]);
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => bcrypt($request->password),
+            'role' => 'admin',
+            'school_id' => null,
+        ]);
 
-    Auth::login($user);
-    $request->session()->regenerate();
+        Auth::login($user);
+        $request->session()->regenerate();
 
-    return redirect()->route('register-school')
-                     ->with('info', 'Account created! Now register your school.');
-}
+        return redirect()->route('register-school')
+            ->with('info', 'Account created! Now register your school.');
+    }
 
+    public function showSchoolForm()
+    {
+        return view('register-school');
+    }
 
-public function showSchoolForm() {
-    return view('register-school');
-}
+    public function storeSchool(Request $request)
+    {
+        $request->validate([
+            'school_name' => 'required|string|max:255',
+            'school_code' => 'required|string|max:100|unique:schools,school_code',
+            'badge_path' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+        ]);
 
-public function storeSchool(Request $request) {
-    if (Schools::where('schoolcode', $request->schoolcode)->exists()) {
-    return back()->withErrors(['schoolcode' => 'This school code is already taken.']);
-}
-   $school = Schools::create([
-                'schoolname' => $request->schoolname,
-                'schoolcode' => $request->schoolcode,
-                'badge_path' => null,
+        $school = Schools::create([
+            'school_name' => $request->school_name,
+            'school_code' => $request->school_code,
+            'badge_path' => null,
+        ]);
+
+        if ($request->hasFile('badge_path')) {
+            $folderPath = "schools/id_{$school->id}/assets";
+            $badgePath = $request->file('badge_path')->store($folderPath, 'public');
+
+            $school->update([
+                'badge_path' => $badgePath,
             ]);
+        }
 
-            if ($request->hasFile('badge_path')) {
-                $folderPath = "schools/id_{$school->id}/assets";
-                $badgePath = $request->file('badge_path')->store($folderPath, 'public');
-
-                $school->update([
-                    'badge_path' => $badgePath
-                ]);
-            }
-
-      $user = Auth::user();
+        $user = Auth::user();
         $user->school_id = $school->id;
         $user->save();
 
-    return redirect('/dashboard')->with('success','Registration complete!');
-}
+        return redirect()->route('school.settings')
+            ->with('success', 'School registered! Now add your school vision, motto, and anthem.');
+    }
 
-
-    /**
-     * Display the specified resource.
-     */
     public function show(Schools $schools)
     {
-        //
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Schools $schools)
     {
-        //
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Schools $schools)
     {
-        //
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Schools $schools)
     {
-        //
     }
 }

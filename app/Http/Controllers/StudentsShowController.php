@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
-use App\Models\Students;
+use App\Models\Student;
 use App\Models\Schools;
 use App\Models\Courses;
 use Illuminate\Support\Facades\Storage;
@@ -21,10 +21,10 @@ class StudentsShowController extends Controller
         return redirect('login');
     }
 
-    $student = Students::where('school_id', $school->id)
-        ->orderBy('created_at', 'desc')
-        ->get();
-
+   $student = Student::with(['course', 'idCard'])
+    ->where('school_id', $school->id)
+    ->latest()
+    ->get();
     $courses = Courses::where('school_id', $school->id)->get();
 
     return view('show.studentshow', compact('student', 'school', 'courses'));
@@ -57,7 +57,7 @@ class StudentsShowController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(students $student)
+    public function edit(student $student)
     {
          return view('editplace.studentsedit',compact('student'),[
             'students' => $student,
@@ -69,7 +69,7 @@ class StudentsShowController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $student = Students::findOrFail($id);
+        $student = Student::findOrFail($id);
 
           $request->validate([
          'course' => 'required|string|max:255',

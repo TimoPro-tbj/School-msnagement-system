@@ -9,29 +9,30 @@ use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+
 class Courses extends Model
 {
-/**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'course_name',
         'school_id',
     ];
 
-       public function school():BelongsTo
- {
-    return $this->belongsTo(Schools::class);
- }
-      public function students():HasMany
- {
-    return $this->hasMany(Students::class, 'course_id');
- }
-       public function teachers():HasMany
- {
-    return $this->hasMany(teachers::class);
- }
+    public function school(): BelongsTo
+    {
+        return $this->belongsTo(Schools::class);
+    }
 
+    public function students()
+{
+    return $this->hasMany(Student::class, 'course_id');
+}
+
+public function teachers()
+{
+    return $this->hasMany(Teacher::class, 'course_id');
+}
+public function rooms(): HasMany
+    {
+        return $this->hasMany(CourseRoom::class, 'course_id');
+    }
 }

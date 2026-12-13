@@ -15,42 +15,27 @@ use Illuminate\Support\Facades\Gate;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-      View::composer('partials.navbar', function ($view) {
-    $school = Auth::check() ? Auth::user()->school : null;
+        View::composer('*', function ($view) {
+            $user = Auth::user();
+            $school = $user?->school;
 
-    $view->with([
-        'schoolName' => $school?->schoolname ?? 'Default School',
-        'schoolBadge' => $school?->badge_path ?? 'default-badge.png',
-    ]);
-});
+            $view->with([
+                'school' => $school,
+                'schoolName' => $school?->schoolname ?? 'Default School',
+                'schoolBadge' => $school?->badge_path ?? 'default-badge.png',
+                'email' => $user?->email ?? 'default-email',
+            ]);
+        });
 
-    View::composer('settings', function ($view) {
-          $school = Auth::check() ? Auth::user()->school : null;
-          $user = Auth::check() ? Auth::user()->school : null;
-
-
-          $view->with([
-        'schoolName' => $school?->schoolname ?? 'Default School',
-        'schoolBadge' => $school?->badge_path ?? 'default-badge.png',
-        'email' =>$user?->email ?? 'default-email',
-    ]);
-    });
-      Gate::define('isAdmin', fn($user) => $user->role === 'admin');
-    Gate::define('isTeacher', fn($user) => $user->role === 'teacher');
-    Gate::define('isStudent', fn($user) => $user->role === 'student');
+        Gate::define('isAdmin', fn($user) => $user?->role === 'admin');
+        Gate::define('isTeacher', fn($user) => $user?->role === 'teacher');
+        Gate::define('isStudent', fn($user) => $user?->role === 'student');
     }
-
 }

@@ -4,68 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? 'School Management System' }}</title>
-     <style>
-        {!! file_get_contents(resource_path('css/app.css')) !!}
-        {!! file_get_contents(resource_path('css/popups.css')) !!}
+    <style>
+        {!! file_exists(resource_path('css/app.css')) ? file_get_contents(resource_path('css/app.css')) : '' !!}
+        {!! file_exists(resource_path('css/popups.css')) ? file_get_contents(resource_path('css/popups.css')) : '' !!}
     </style>
     <style>
-html, body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-}
-.sidebar {
-  background: var(--sidebar-bg);
-}
-a, .links, .btn {
-  color: var(--text);
-}
-.btn.primary {
-  background: var(--accent);
-  color: #fff;
-}
-body.theme-light {
-  --bg: #f9fafb;
-  --text: #111827;
-  --accent: #2563eb;
-  --sidebar-bg: #0f1724;
-  background: var(--bg);
-  color: var(--text);
-}
-
-body.theme-dark {
-  --bg: #0b1220;
-  --text: #e5e7eb;
-  --accent: #38bdf8;
-  --sidebar-bg: #111827;
-  background: var(--bg);
-  color: var(--text);
-}
-
-body.theme-blue {
-  --bg: #eaf2ff;
-  --text: #1e293b;
-  --accent: #2563eb;
-  --sidebar-bg: #1e40af;
-  background: var(--bg);
-  color: var(--text);
-}
-
         :root {
             --bg-main: #f4f6f9;
-            --sidebar-bg: #072846;
-            --accent: #6f4e37;
+            --surface-card: #ffffff;
+            --surface-muted: #f8fafc;
+            --surface-hover: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --accent: #5b5ce6;
+            --accent-hover: #4b4cd4;
+            --accent-soft: rgba(91, 92, 230, 0.12);
+            --sidebar-bg: #ffffff;
+            --sidebar-text: #475569;
+            --sidebar-text-active: #ffffff;
+            --sidebar-border: #e2e8f0;
             --danger: #ef4444;
+            --danger-soft: rgba(239, 68, 68, 0.12);
+        }
+
+        html.dark {
+            --bg-main: #0d1122;
+            --surface-card: #161c36;
+            --surface-muted: #1b2240;
+            --surface-hover: #222a4e;
+            --text-primary: #f1f5f9;
+            --text-secondary: #9aa5c4;
+            --text-muted: #6c789c;
+            --border-color: #252e54;
+            --accent: #5b5ce6;
+            --accent-hover: #6c6df2;
+            --accent-soft: rgba(91, 92, 230, 0.22);
+            --sidebar-bg: #11162c;
+            --sidebar-text: #9aa5c4;
+            --sidebar-text-active: #ffffff;
+            --sidebar-border: #1e2647;
+            --danger: #f87171;
+            --danger-soft: rgba(248, 113, 113, 0.14);
         }
 
         html, body {
             margin: 0;
             min-height: 100vh;
-            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: var(--bg-main);
-            color: #1e293b;
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         .global-layout-wrapper {
@@ -73,92 +63,50 @@ body.theme-blue {
             min-height: 100vh;
         }
 
-        .sidebar {
-            width: 260px;
-            background: var(--sidebar-bg);
-            color: #fff;
-            transition: width 0.3s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 1.5rem 1rem;
-        }
-        .sidebar.collapsed {
-            width: 80px;
-        }
-
-        #toggleSidebar {
-            background: transparent;
-            border: none;
-            color: #fff;
-            font-size: 1.5rem;
-            cursor: pointer;
-            margin-bottom: 1rem;
-            transition: transform 0.3s ease;
-        }
-        #toggleSidebar:hover { transform: rotate(90deg); }
-
         .main-content {
             flex: 1;
             padding: 2rem;
-            transition: margin-left 0.3s ease;
             margin-left: 260px;
-        }
-        .sidebar.collapsed + .main-content {
-            margin-left: 80px; 
+            transition: margin-left 0.3s ease;
+            min-width: 0;
         }
 
-        @media (max-width: 768px) {
-            .sidebar {
-                position: fixed;
-                left: -260px;
-                top: 0;
-                height: 100%;
-                z-index: 1001;
-            }
-            .sidebar.active { left: 0; }
-            .main-content { margin-left: 0; }
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 72px;
         }
 
         .overlay {
             position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.4);
-            z-index: 1000;
+            inset: 0;
+            background: rgba(5, 8, 20, 0.6);
+            z-index: 999;
             display: none;
         }
-        .overlay.active { display: block; }
+
+        .overlay.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                margin-left: 0 !important;
+                padding: 1.25rem;
+            }
+        }
     </style>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
 </head>
 <body>
-    <div class="sidebar" id="sidebar">
-        <button id="toggleSidebar">☰</button>
+    <div class="global-layout-wrapper">
         @include('partials.navbar')
+        <div class="main-content">
+            {{ $slot }}
+        </div>
     </div>
-    <div class="main-content">
-        {{ $slot }}
-    </div>
-    <div class="overlay"></div>
-
-    <script>
-        const toggleBtn = document.getElementById('toggleSidebar');
-        const sidebar = document.getElementById('sidebar');
-        const overlay = document.querySelector('.overlay');
-
-        toggleBtn.addEventListener('click', () => {
-            if(window.innerWidth <= 768){
-                sidebar.classList.toggle('active');
-                overlay.classList.toggle('active');
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
-        });
-
-        overlay.addEventListener('click', () => {
-            sidebar.classList.remove('active');
-            overlay.classList.remove('active');
-        });
-    </script>
+    <div class="overlay" id="sidebarOverlay"></div>
 </body>
 </html>

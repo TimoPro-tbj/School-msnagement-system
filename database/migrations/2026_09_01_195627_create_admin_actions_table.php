@@ -13,11 +13,10 @@ return new class extends Migration
     {
  Schema::create('actions', function (Blueprint $table) {
     $table->id();
-    $table->unsignedBigInteger('admin_id');
-    $table->string('action');
+    $table->foreignId('admin_id')->constrained('users')->cascadeOnDelete();
+    $table->text('action');
     $table->timestamps();
 });
-
     }
 
     /**

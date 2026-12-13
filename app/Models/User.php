@@ -11,20 +11,41 @@ use App\Models\Schools;
 use App\Models\Teachers;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class User extends Authenticatable // implements MustVerifyEmail
+
+class User extends Authenticatable
 {
-    protected $fillable = ['school_id','name','email','password','role'];
+    use Notifiable;
 
-    public function school() {
+    protected $fillable = [
+        'school_id',
+        'name',
+        'email',
+        'password',
+        'role',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+        ];
+    }
+
+    public function school(): BelongsTo
+    {
         return $this->belongsTo(Schools::class);
     }
-    // In Teacher.php
 
-// In User.php
-public function teacher()
-{
-
-    return $this->belongsTo(Teachers::class, 'email', 'email');}
-
+    public function teacherProfile(): HasOne
+    {
+        return $this->hasOne(Teachers::class);
+    }
 }

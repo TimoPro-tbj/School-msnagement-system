@@ -2,95 +2,58 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Settings;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Courses;
-use App\Models\Schools;
-use App\Models\Students;
-use App\Models\Teachers;
-use App\Models\Annoucement;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
 class SettingsController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-       public function index()
+    public function index()
     {
-
- return view('settings');
-$latestAnnouncement = Annoucement::where('is_active', true)
-    ->latest()
-    ->value('message');
-        $school = Auth::user()->school;
+        $user = Auth::user();
+        $school = $user?->school;
 
         if (!$school) {
             return redirect()->route('login');
         }
-       $user = Auth::user();
-        $studentsCount = Students::where('school_id', $school->id)->count();
-        $coursesCount = Courses::where('school_id', $school->id)->count();
-        $teachersCount = Teachers::where('school_id', $school->id)->count();
-        $courses = Courses::where('school_id', $school->id)->get();
 
-
-        return view('dashboard', compact(
-            'coursesCount',
-            'studentsCount',
-            'teachersCount',
-            'courses',
-            'school',
-            'user',
-            'latestAnnouncement',
-        ));
+        return view('settings', compact('user', 'school'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function update(Request $request)
     {
-        //
-    }
+        $user = Auth::user();
+        $school = $user?->school;
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+        if (!$school) {
+            return redirect()->route('login');
+        }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Settings $settings)
-    {
-        //
-    }
+        $validated = $request->validate([
+            'school_name' => 'nullable|string|max:255',
+            'address'     => 'nullable|string|max:500',
+            'phone'       => 'nullable|string|max:50',
+            'email'       => 'nullable|email|max:255',
+            'vision'      => 'nullable|string|max:1000',
+            'motto'       => 'nullable|string|max:1000',
+            'anthem'      => 'nullable|string|max:5000',
+            'badge_path'  => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+        ]);
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Settings $settings)
-    {
-        //
-    }
+        if ($request->hasFile('badge_path')) {
+            if ($school->badge_path && Storage::disk('public')->exists($school->badge_path)) {
+                Storage::disk('public')->delete($school->badge_path);
+            }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Settings $settings)
-    {
-        //
-    }
+            $folderPath = "schools/id_{$school->id}/badge";
+            $validated['badge_path'] = $request->file('badge_path')->store($folderPath, 'public');
+        }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Settings $settings)
-    {
-        //
+        $school->update($validated);
+
+        return redirect()
+            ->route('school.settings')
+            ->with('success', 'School settings updated successfully!');
     }
 }
