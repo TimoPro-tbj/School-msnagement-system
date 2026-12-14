@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\URL;
 use App\Models\Courses;
 use App\Models\Schools;
 use App\Models\Students;
@@ -37,5 +38,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('isAdmin', fn($user) => $user?->role === 'admin');
         Gate::define('isTeacher', fn($user) => $user?->role === 'teacher');
         Gate::define('isStudent', fn($user) => $user?->role === 'student');
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
     }
 }
